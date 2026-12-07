@@ -183,7 +183,7 @@ jobs:
             APP_VERSION=${{ steps.app.outputs.version }}
             BUILD_ARCH=amd64
           tags: |
-            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-amd64
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
