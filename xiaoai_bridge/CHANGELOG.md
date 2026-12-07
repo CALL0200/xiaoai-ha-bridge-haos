@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.22
+
+### 架构支持
+
+- 增加 Home Assistant OS aarch64 支持，构建 ARM64 镜像并保留 amd64 镜像。
+- CI 分别构建并运行 amd64、arm64 镜像回归测试；发布流程生成双架构 manifest。
+- 镜像架构标签按 Home Assistant 架构值设置。
+
 ## 1.0.21
 
 ### 安全
