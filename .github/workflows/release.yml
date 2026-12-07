@@ -166,6 +166,9 @@ jobs:
             echo "${IMAGE} does not exist yet; safe to publish."
           fi
 
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -178,11 +181,33 @@ jobs:
           push: false
           build-args: |
             APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=amd64
           tags: |
-            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-amd64
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Build ARM64 image locally for validation
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/arm64
+          load: true
+          push: false
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=aarch64
+          tags: |
+            ${{ steps.app.outputs.image }}:ci-arm64
+
+      - name: Smoke-test ARM64 image
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.app.outputs.image }}:ci-arm64"
+          docker run --rm --entrypoint python "$IMAGE" -c "from pathlib import Path; assert Path('/app/bridge.py').is_file(); assert Path('/app/web/index.html').is_file()"
+          test "$(docker inspect "$IMAGE" --format '{{ index .Config.Labels "io.hass.arch" }}')" = "aarch64"
 
       - name: Verify distributed license notices
         shell: bash
@@ -214,18 +239,33 @@ jobs:
             -v "$PWD/xiaoai_bridge/test_api_auth.py:/tmp/test_api_auth.py:ro" \
             --entrypoint python "$IMAGE" /tmp/test_api_auth.py /app
 
-      - name: Push the version tag only
+      - name: Publish the multi-architecture version tag only
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+          tags: |
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Verify the published multi-architecture manifest
         shell: bash
         run: |
           set -euo pipefail
           IMAGE="${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}"
-          # :latest is intentionally NOT pushed (see the policy guard above).
-          docker push "${IMAGE}"
-          docker buildx imagetools inspect "${IMAGE}" | tee /tmp/pushed.txt
+          docker buildx imagetools inspect "$IMAGE" | tee /tmp/pushed.txt
+          grep -F 'linux/amd64' /tmp/pushed.txt
+          grep -F 'linux/arm64' /tmp/pushed.txt
           {
-            echo "## Released \`${IMAGE}\`"
+            echo "## Released \`$IMAGE\`"
             echo ""
-            echo "- commit: \`${GITHUB_SHA}\`"
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- architectures: \`linux/amd64\`, \`linux/arm64\`"
             echo "- :latest: **not moved** (policy)"
             echo "- next: install this version on a test HAOS and verify the Ingress panel"
           } >> "$GITHUB_STEP_SUMMARY"
