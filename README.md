@@ -5,7 +5,7 @@
 对音箱说「打开客厅灯」，灯就亮；说「把空调调到 26 度」，温度就跟着变。规则、定时任务、
 音箱设置都在 Home Assistant 侧边栏的面板里点，不用写 YAML。
 
-[![CI](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/actions/workflows/ci.yml)
+[![CI](https://github.com/CALL0200/xiaoai-ha-bridge-haos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/actions/workflows/ci.yml)
 
 > 版本与更新记录见 [CHANGELOG](xiaoai_bridge/CHANGELOG.md) · 完整文档在 [docs/](docs/README.md) ·
 > 这个加载项是 [chenshuhe/xiaoai-ha-bridge](https://github.com/chenshuhe/xiaoai-ha-bridge) 的
@@ -33,7 +33,7 @@
 | 条件 | 说明 |
 |---|---|
 | Home Assistant OS | 本项是**加载项**，需要 Supervisor（HAOS，或带 Supervisor 的 Supervised 安装） |
-| amd64 架构 | 目前只提供 amd64 镜像 |
+| amd64 / aarch64 架构 | 提供 amd64 与 ARM64（aarch64）镜像 |
 | 小米账号和至少一台小爱音箱 | 音箱 / 触屏音箱 / 智能屏都是语音入口 |
 | Home Assistant 长期访问令牌 | 面板里填一次，用来调用 HA 服务 |
 
@@ -157,7 +157,7 @@
 
 ## 支持范围与已知限制
 
-- 只发布 **amd64** 镜像，需要 Home Assistant OS（或带 Supervisor 的安装）；
+- 发布 **amd64** 与 **aarch64（ARM64）** 镜像，需要 Home Assistant OS（或带 Supervisor 的安装）；
 - 语音识别和对话记录由小米提供，小米服务不可用时桥接器无法工作；
 - 扫码登录是主要方式。账号密码 + 验证码流程只通过模拟回归测试，真实账号尚未验证；
   邮箱验证码（小米返回 `flag=8`）只识别、不发送，会提示改用扫码；
