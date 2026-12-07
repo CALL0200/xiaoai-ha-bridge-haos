@@ -151,21 +151,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Refuse to overwrite an already published version tag
+      - name: Refuse to overwrite published version and architecture tags
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="${{ steps.app.outputs.image }}:${{ inputs.version }}"
-          if docker buildx imagetools inspect "${IMAGE}" >/dev/null 2>&1; then
-            if [ "${{ inputs.overwrite_existing }}" = "true" ]; then
-              echo "::warning::${IMAGE} already exists and overwrite_existing=true; it will be replaced."
-            else
-              echo "::error::${IMAGE} already exists. Bump the version, or re-run with overwrite_existing=true for a broken-release retry."
-              exit 1
+          IMAGE="${{ steps.app.outputs.image }}"
+          VERSION="${{ steps.app.outputs.version }}"
+          for TAG in "$VERSION" "${VERSION}-amd64" "${VERSION}-aarch64"; do
+            if docker buildx imagetools inspect "${IMAGE}:${TAG}" >/dev/null 2>&1; then
+              if [ "${{ inputs.overwrite_existing }}" = "true" ]; then
+                echo "::warning::${IMAGE}:${TAG} exists and overwrite_existing=true; it may be replaced."
+              else
+                echo "::error::${IMAGE}:${TAG} already exists. Bump the version, or explicitly allow overwrite."
+                exit 1
+              fi
             fi
-          else
-            echo "${IMAGE} does not exist yet; safe to publish."
-          fi
+          done
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -240,19 +241,46 @@ jobs:
             -v "$PWD/xiaoai_bridge/test_api_auth.py:/tmp/test_api_auth.py:ro" \
             --entrypoint python "$IMAGE" /tmp/test_api_auth.py /app
 
-      - name: Publish the multi-architecture version tag only
+      - name: Publish AMD64 image with its HA architecture label
         uses: docker/build-push-action@v6
         with:
           context: ./xiaoai_bridge
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           push: true
           build-args: |
             APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=amd64
           tags: |
-            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-amd64
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Publish ARM64 image with its HA architecture label
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=aarch64
+          tags: |
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-aarch64
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Create the multi-architecture version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.app.outputs.image }}"
+          VERSION="${{ steps.app.outputs.version }}"
+          docker buildx imagetools create \
+            --tag "${IMAGE}:${VERSION}" \
+            "${IMAGE}:${VERSION}-amd64" \
+            "${IMAGE}:${VERSION}-aarch64"
 
       - name: Verify the published multi-architecture manifest
         shell: bash
