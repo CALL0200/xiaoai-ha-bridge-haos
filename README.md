@@ -5,7 +5,7 @@
 对音箱说「打开客厅灯」，灯就亮；说「把空调调到 26 度」，温度就跟着变。规则、定时任务、
 音箱设置都在 Home Assistant 侧边栏的面板里点，不用写 YAML。
 
-[![CI](https://github.com/CALL0200/xiaoai-ha-bridge-haos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/actions/workflows/ci.yml)
+[![CI](https://github.com/CALL0200/xiaoai-ha-bridge-haos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CALL0200/xiaoai-ha-bridge-haos/actions/workflows/ci.yml)
 
 > 版本与更新记录见 [CHANGELOG](xiaoai_bridge/CHANGELOG.md) · 完整文档在 [docs/](docs/README.md) ·
 > 这个加载项是 [chenshuhe/xiaoai-ha-bridge](https://github.com/chenshuhe/xiaoai-ha-bridge) 的
@@ -44,7 +44,7 @@
 ## 安装
 
 1. Home Assistant → 设置 → 加载项 → 右上角 ⋮ → **仓库** → 粘贴
-   `https://github.com/tarynwyj/xiaoai-ha-bridge-haos` → 添加。
+   `https://github.com/CALL0200/xiaoai-ha-bridge-haos` → 添加。
 2. 在加载项商店里找到 **XiaoAI HA Bridge** → 安装 → 启动。
 3. 打开左侧边栏的 **小爱语音桥接**，用米家 App 扫码登录小米账号。
 4. 在 Home Assistant 页填地址（例如 `http://homeassistant.local:8123`）和长期访问令牌，
@@ -186,7 +186,7 @@ Home Assistant OS add-on, opens from the sidebar (HAOS Ingress), and maps spoken
 Home Assistant service calls with a visual rule editor: multi-entity actions, aliases,
 scheduled automations and TTS replies.
 
-Install: add `https://github.com/tarynwyj/xiaoai-ha-bridge-haos` as an add-on repository,
+Install: add `https://github.com/CALL0200/xiaoai-ha-bridge-haos` as an add-on repository,
 install **XiaoAI HA Bridge**, open the sidebar panel, log in to Xiaomi, fill in your Home
 Assistant URL and long-lived token, add intent rules, then start the bridge.
 
