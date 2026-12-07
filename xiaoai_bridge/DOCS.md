@@ -3,7 +3,7 @@
 小爱音箱语音桥接：把小爱听到的话变成 Home Assistant 里的动作。
 
 这份说明在加载项页面的「文档」页里显示。更细的分主题文档在 GitHub：
-[文档目录](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/blob/main/docs/README.md)。
+[文档目录](https://github.com/CALL0200/xiaoai-ha-bridge-haos/blob/main/docs/README.md)。
 
 ## 打开面板
 
@@ -109,6 +109,6 @@
 | 直连端口要令牌 | 高级设置 →「显示直连令牌」 |
 
 完整的排障步骤、数据细节、升级回退见
-[故障排查](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/blob/main/docs/troubleshooting.md)、
-[数据与隐私](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/blob/main/docs/data-and-privacy.md)、
-[升级与回退](https://github.com/tarynwyj/xiaoai-ha-bridge-haos/blob/main/docs/upgrade.md)。
+[故障排查](https://github.com/CALL0200/xiaoai-ha-bridge-haos/blob/main/docs/troubleshooting.md)、
+[数据与隐私](https://github.com/CALL0200/xiaoai-ha-bridge-haos/blob/main/docs/data-and-privacy.md)、
+[升级与回退](https://github.com/CALL0200/xiaoai-ha-bridge-haos/blob/main/docs/upgrade.md)。

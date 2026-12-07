@@ -1,16 +1,17 @@
 name: "XiaoAI HA Bridge"
-version: "1.0.21"
+version: "1.0.22"
 slug: "xiaoai_bridge"
 description: "小爱音箱语音桥接 Home Assistant"
-url: "https://github.com/tarynwyj/xiaoai-ha-bridge-haos"
+url: "https://github.com/CALL0200/xiaoai-ha-bridge-haos"
 arch:
   - amd64
+  - aarch64
 stage: stable
 startup: application
 boot: auto
 init: false
 
-image: "ghcr.io/tarynwyj/xiaoai-ha-bridge-haos"
+image: "ghcr.io/call0200/xiaoai-ha-bridge-haos"
 
 # HAOS Ingress：在 Home Assistant 侧边栏直接打开管理界面，沿用 Home Assistant
 # 自身的登录认证（只有管理员可见），不需要额外令牌。

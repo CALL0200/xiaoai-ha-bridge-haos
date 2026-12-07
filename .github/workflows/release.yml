@@ -92,7 +92,8 @@ jobs:
             exit 1
           fi
           IMAGE_NAME="$(sed -n 's/^image:[[:space:]]*"\([^"]*\)".*/\1/p' xiaoai_bridge/config.yaml)"
-          EXPECTED="ghcr.io/${{ github.repository_owner }}/xiaoai-ha-bridge-haos"
+          OWNER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="ghcr.io/${OWNER}/xiaoai-ha-bridge-haos"
           if [ "${IMAGE_NAME}" != "${EXPECTED}" ]; then
             echo "::error::config.yaml image is '${IMAGE_NAME}', expected '${EXPECTED}'."
             exit 1
@@ -150,21 +151,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Refuse to overwrite an already published version tag
+      - name: Refuse to overwrite published version and architecture tags
         shell: bash
         run: |
           set -euo pipefail
-          IMAGE="${{ steps.app.outputs.image }}:${{ inputs.version }}"
-          if docker buildx imagetools inspect "${IMAGE}" >/dev/null 2>&1; then
-            if [ "${{ inputs.overwrite_existing }}" = "true" ]; then
-              echo "::warning::${IMAGE} already exists and overwrite_existing=true; it will be replaced."
-            else
-              echo "::error::${IMAGE} already exists. Bump the version, or re-run with overwrite_existing=true for a broken-release retry."
-              exit 1
+          IMAGE="${{ steps.app.outputs.image }}"
+          VERSION="${{ steps.app.outputs.version }}"
+          for TAG in "$VERSION" "${VERSION}-amd64" "${VERSION}-aarch64"; do
+            if docker buildx imagetools inspect "${IMAGE}:${TAG}" >/dev/null 2>&1; then
+              if [ "${{ inputs.overwrite_existing }}" = "true" ]; then
+                echo "::warning::${IMAGE}:${TAG} exists and overwrite_existing=true; it may be replaced."
+              else
+                echo "::error::${IMAGE}:${TAG} already exists. Bump the version, or explicitly allow overwrite."
+                exit 1
+              fi
             fi
-          else
-            echo "${IMAGE} does not exist yet; safe to publish."
-          fi
+          done
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -178,11 +183,33 @@ jobs:
           push: false
           build-args: |
             APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=amd64
           tags: |
             ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Build ARM64 image locally for validation
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/arm64
+          load: true
+          push: false
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=aarch64
+          tags: |
+            ${{ steps.app.outputs.image }}:ci-arm64
+
+      - name: Smoke-test ARM64 image
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.app.outputs.image }}:ci-arm64"
+          docker run --rm --entrypoint python "$IMAGE" -c "from pathlib import Path; assert Path('/app/bridge.py').is_file(); assert Path('/app/web/index.html').is_file()"
+          test "$(docker inspect "$IMAGE" --format '{{ index .Config.Labels "io.hass.arch" }}')" = "aarch64"
 
       - name: Verify distributed license notices
         shell: bash
@@ -214,18 +241,60 @@ jobs:
             -v "$PWD/xiaoai_bridge/test_api_auth.py:/tmp/test_api_auth.py:ro" \
             --entrypoint python "$IMAGE" /tmp/test_api_auth.py /app
 
-      - name: Push the version tag only
+      - name: Publish AMD64 image with its HA architecture label
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=amd64
+          tags: |
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-amd64
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Publish ARM64 image with its HA architecture label
+        uses: docker/build-push-action@v6
+        with:
+          context: ./xiaoai_bridge
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            APP_VERSION=${{ steps.app.outputs.version }}
+            BUILD_ARCH=aarch64
+          tags: |
+            ${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}-aarch64
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=XiaoAI to Home Assistant bridge for HAOS
+
+      - name: Create the multi-architecture version tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          IMAGE="${{ steps.app.outputs.image }}"
+          VERSION="${{ steps.app.outputs.version }}"
+          docker buildx imagetools create \
+            --tag "${IMAGE}:${VERSION}" \
+            "${IMAGE}:${VERSION}-amd64" \
+            "${IMAGE}:${VERSION}-aarch64"
+
+      - name: Verify the published multi-architecture manifest
         shell: bash
         run: |
           set -euo pipefail
           IMAGE="${{ steps.app.outputs.image }}:${{ steps.app.outputs.version }}"
-          # :latest is intentionally NOT pushed (see the policy guard above).
-          docker push "${IMAGE}"
-          docker buildx imagetools inspect "${IMAGE}" | tee /tmp/pushed.txt
+          docker buildx imagetools inspect "$IMAGE" | tee /tmp/pushed.txt
+          grep -F 'linux/amd64' /tmp/pushed.txt
+          grep -F 'linux/arm64' /tmp/pushed.txt
           {
-            echo "## Released \`${IMAGE}\`"
+            echo "## Released \`$IMAGE\`"
             echo ""
-            echo "- commit: \`${GITHUB_SHA}\`"
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- architectures: \`linux/amd64\`, \`linux/arm64\`"
             echo "- :latest: **not moved** (policy)"
             echo "- next: install this version on a test HAOS and verify the Ingress panel"
           } >> "$GITHUB_STEP_SUMMARY"
