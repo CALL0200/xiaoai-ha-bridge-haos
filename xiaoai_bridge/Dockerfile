@@ -2,6 +2,7 @@ FROM python:3.12-slim
 
 ARG UPSTREAM_REF=e4c82d4b4e872ff5d02d1baec089a6b4ad36734a
 ARG APP_VERSION=dev
+ARG BUILD_ARCH=amd64
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates tzdata \
@@ -113,12 +114,12 @@ RUN mkdir -p /usr/share/licenses/xiaoai-ha-bridge \
 
 EXPOSE 47521
 
-LABEL org.opencontainers.image.source="https://github.com/tarynwyj/xiaoai-ha-bridge-haos" \
+LABEL org.opencontainers.image.source="https://github.com/CALL0200/xiaoai-ha-bridge-haos" \
       org.opencontainers.image.description="XiaoAI to Home Assistant bridge for HAOS" \
       io.hass.name="XiaoAI HA Bridge" \
       io.hass.description="XiaoAI voice bridge for Home Assistant" \
       io.hass.version="${APP_VERSION}" \
       io.hass.type="app" \
-      io.hass.arch="amd64"
+      io.hass.arch="${BUILD_ARCH}"
 
 CMD ["sh", "-c", "mkdir -p /data/config /data/logs && exec python -u bridge.py"]
