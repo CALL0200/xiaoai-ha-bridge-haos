@@ -156,15 +156,26 @@ release_builds = [
     if "docker/build-push-action" in (step.get("uses") or "")
     and (step.get("with") or {}).get("push") is True
 ]
-check(bool(release_builds), "release.yml must publish the version tag with Buildx")
-for step in release_builds:
-    with_block = step.get("with") or {}
-    check(with_block.get("platforms") == "linux/amd64,linux/arm64",
-          "release must publish both linux/amd64 and linux/arm64")
-    check(":latest" not in str(with_block.get("tags") or ""),
-          "release must never publish :latest")
-check("docker buildx imagetools inspect" in release_runs,
-      "release.yml must inspect the published multi-architecture manifest")
+check(len(release_builds) == 2,
+      "release must separately publish AMD64 and ARM64 images with correct HA labels")
+release_platforms = {
+    (step.get("with") or {}).get("platforms")
+    for step in release_builds
+}
+check(release_platforms == {"linux/amd64", "linux/arm64"},
+      "release must publish both linux/amd64 and linux/arm64")
+release_build_args = "\n".join(
+    str((step.get("with") or {}).get("build-args") or "")
+    for step in release_builds
+)
+check("BUILD_ARCH=amd64" in release_build_args and "BUILD_ARCH=aarch64" in release_build_args,
+      "release must set the correct Home Assistant architecture label per image")
+check("docker buildx imagetools create" in release_runs,
+      "release must assemble the architecture-specific images into the version manifest")
+check(":latest" not in " ".join(
+    str((step.get("with") or {}).get("tags") or "")
+    for _, _, step in release_steps
+), "release must never publish :latest")
 
 check(perm(release, "packages") == "write", "release.yml needs packages: write to publish")
 check(
