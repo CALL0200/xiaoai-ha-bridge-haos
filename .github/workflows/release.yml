@@ -92,7 +92,8 @@ jobs:
             exit 1
           fi
           IMAGE_NAME="$(sed -n 's/^image:[[:space:]]*"\([^"]*\)".*/\1/p' xiaoai_bridge/config.yaml)"
-          EXPECTED="ghcr.io/${{ github.repository_owner }}/xiaoai-ha-bridge-haos"
+          OWNER="$(printf '%s' "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          EXPECTED="ghcr.io/${OWNER}/xiaoai-ha-bridge-haos"
           if [ "${IMAGE_NAME}" != "${EXPECTED}" ]; then
             echo "::error::config.yaml image is '${IMAGE_NAME}', expected '${EXPECTED}'."
             exit 1
