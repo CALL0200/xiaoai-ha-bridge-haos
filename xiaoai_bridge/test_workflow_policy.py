@@ -97,6 +97,13 @@ for step in build_steps:
         str(with_block.get("push", "")).lower() != "true",
         "the CI image build must never push",
     )
+    check(with_block.get("platforms") == "${{ matrix.platform }}",
+          "CI must build each architecture from the matrix")
+ci_yaml = (WORKFLOW_DIR / "ci.yml").read_text(encoding="utf-8")
+check("linux/amd64" in ci_yaml and "linux/arm64" in ci_yaml,
+      "CI matrix must cover linux/amd64 and linux/arm64")
+check("hass_arch: aarch64" in ci_yaml,
+      "CI must pass the Home Assistant aarch64 architecture label")
 
 ci_runs = run_scripts(ci)
 check("docker login" not in ci_runs, "ci.yml must not run docker login")
@@ -144,12 +151,20 @@ check(
 check("docker buildx imagetools inspect" in release_runs,
       "release.yml must check whether the version tag already exists")
 
-release_pushes = [
-    line for line in release_runs.splitlines() if "docker push" in line
+release_builds = [
+    step for _, _, step in release_steps
+    if "docker/build-push-action" in (step.get("uses") or "")
+    and (step.get("with") or {}).get("push") is True
 ]
-check(bool(release_pushes), "release.yml must push the version tag")
-for line in release_pushes:
-    check(":latest" not in line, f"release.yml must never push :latest: {line.strip()}")
+check(bool(release_builds), "release.yml must publish the version tag with Buildx")
+for step in release_builds:
+    with_block = step.get("with") or {}
+    check(with_block.get("platforms") == "linux/amd64,linux/arm64",
+          "release must publish both linux/amd64 and linux/arm64")
+    check(":latest" not in str(with_block.get("tags") or ""),
+          "release must never publish :latest")
+check("docker buildx imagetools inspect" in release_runs,
+      "release.yml must inspect the published multi-architecture manifest")
 
 check(perm(release, "packages") == "write", "release.yml needs packages: write to publish")
 check(
@@ -175,6 +190,8 @@ for workflow, document in (("ci.yml", ci), ("release.yml", release)):
 dockerfile = (REPO_ROOT / "xiaoai_bridge" / "Dockerfile").read_text(encoding="utf-8")
 check("python /tmp/test_entrypoint.py /app/bridge.py" in dockerfile,
       "Docker builds must reject broken script entrypoints")
+check('ARG BUILD_ARCH=amd64' in dockerfile and 'io.hass.arch="${BUILD_ARCH}"' in dockerfile,
+      "Docker image must set the Home Assistant architecture label dynamically")
 
 # ───────────────────────────────────── report ─────────────────────────────────────
 if failures:
