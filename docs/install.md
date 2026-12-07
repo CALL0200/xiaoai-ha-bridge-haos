@@ -19,7 +19,7 @@ Home Assistant，并对音箱说一句话让某个设备动起来。
 Home Assistant → 设置 → 加载项 → 右上角 ⋮ → **仓库** → 粘贴
 
 ```
-https://github.com/tarynwyj/xiaoai-ha-bridge-haos
+https://github.com/CALL0200/xiaoai-ha-bridge-haos
 ```
 
 点「添加」，然后关掉对话框，回到加载项商店。
